@@ -1,0 +1,683 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="An interactive, review-based map of LinenTech's workflows, records, controls and integrations.">
+  <title>LinenTech · System map</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #142b32;
+      --soft: #4c6368;
+      --quiet: #587075;
+      --line: #dbe5e2;
+      --paper: #ffffff;
+      --wash: #f5f8f6;
+      --hub: #132b31;
+      --accent: #087369;
+      --accent-fill: #dff4ec;
+      --dot: #cbdcd7;
+      font-family: 'Avenir Next', 'Segoe UI', system-ui, sans-serif;
+      font-size: 16px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: auto; }
+    body { margin: 0; color: var(--ink); background: var(--wash); }
+    a { color: inherit; }
+    button, summary { font: inherit; }
+    a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px solid #de9545; outline-offset: 3px; }
+    .skip { position: fixed; z-index: 5; left: 1rem; top: 1rem; padding: .65rem .9rem; background: #fff; transform: translateY(-200%); }
+    .skip:focus { transform: none; }
+    .topbar { background: var(--paper); border-bottom: 1px solid var(--line); min-height: 64px; display: flex; align-items: center; padding: 11px max(clamp(18px, 3.8vw, 58px), calc((100% - 1510px) / 2 + 58px)); gap: 18px; justify-content: space-between; }
+    .crumbs { padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 4px 9px; list-style: none; color: var(--soft); font-size: .78rem; }
+    .crumbs li { display: inline-flex; gap: 9px; align-items: baseline; }
+    .crumbs li + li::before { content: '›'; color: var(--quiet); }
+    .crumbs a { text-decoration: none; }
+    .crumbs a:hover { text-decoration: underline; }
+    .crumbs [aria-current] { color: var(--ink); font-weight: 700; }
+    .collapse-all { flex: none; padding: .44rem .65rem; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--accent); font-weight: 700; font-size: .76rem; cursor: pointer; }
+    .collapse-all:hover { background: var(--accent-fill); }
+    .collapse-all:disabled { opacity: .5; cursor: default; background: var(--paper); }
+    .content { max-width: 1510px; margin: auto; padding: 30px clamp(18px, 3.8vw, 58px) 35px; }
+    .intro { margin-bottom: 24px; }
+    .eyebrow { display: inline-flex; align-items: center; gap: .45rem; margin: 0 0 .65rem; color: var(--accent); font-size: .72rem; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+    .eyebrow::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+    h1 { font-size: clamp(1.85rem, 4.2vw, 3.3rem); letter-spacing: -.052em; line-height: 1.04; margin: 0; overflow-wrap: anywhere; }
+    h1:focus { outline: none; }
+    .dek { color: var(--soft); font-size: 1rem; line-height: 1.55; margin: .76rem 0 0; max-width: 72ch; }
+    .map { position: relative; isolation: isolate; border: 1px solid var(--line); border-radius: 20px; padding: 26px clamp(14px, 3vw, 38px); background: radial-gradient(var(--dot) .85px, transparent .95px) 3px 5px / 16px 16px, #f9fcfa; }
+    .wires { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+    .map-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(145px,.54fr) minmax(0,1fr); align-items: start; gap: clamp(17px, 3.2vw, 49px); }
+    .branch-column { display: grid; gap: 11px; min-width: 0; }
+    .hub { background: var(--hub); color: white; border-radius: 20px; padding: clamp(14px, 2.4vw, 28px); margin-top: 90px; text-align: left; box-shadow: 0 6px 16px #17333825; min-height: 133px; display: flex; flex-direction: column; justify-content: center; }
+    .hub .hub-kicker { font-size: .65rem; color: #b6e9d7; letter-spacing: .13em; font-weight: 750; text-transform: uppercase; }
+    .hub strong { margin-top: 7px; font-size: clamp(1.2rem, 2.1vw, 1.72rem); letter-spacing: -.05em; line-height: 1.09; overflow-wrap: anywhere; }
+    .hub span:last-child { font-size: .74rem; color: #c0d8d4; margin-top: 8px; line-height: 1.3; }
+    .branch-item { min-width: 0; position: relative; }
+    .mind-node { width: 100%; display: grid; grid-template-columns: 9px minmax(0,1fr) 16px; align-items: center; gap: 9px; padding: 12px 12px 12px 11px; min-height: 70px; text-align: left; color: var(--ink); background: var(--paper); border: 1px solid #d3e1dc; border-radius: 12px; box-shadow: 0 2px 4px #1f524509; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+    .mind-node:hover { border-color: var(--node-accent); box-shadow: 0 4px 12px #1f52451a; }
+    .mind-node[aria-expanded="true"] { border-color: var(--node-accent); background: #f2faf6; }
+    .mind-node[aria-current] { box-shadow: inset 3px 0 var(--node-accent), 0 3px 10px #1f524515; }
+    .mind-node .node-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--node-accent); align-self: start; margin-top: 5px; }
+    .mind-node .node-title { display: block; line-height: 1.22; font-size: .9rem; font-weight: 750; overflow-wrap: anywhere; }
+    .mind-node small { display: block; color: var(--quiet); line-height: 1.3; margin-top: 3px; font-size: .72rem; overflow-wrap: anywhere; }
+    .chevron { font-size: 1.1rem; color: var(--accent); line-height: 1; text-align: center; }
+    .branch-content { padding: 9px 0 0 15px; margin-left: 14px; border-left: 1px solid var(--branch-line); display: grid; gap: 8px; min-width: 0; }
+    .branch-content .branch-list { display: grid; gap: 7px; }
+    .branch-content .branch-item::before { content: ''; position: absolute; width: 15px; left: -16px; height: 1px; top: 24px; background: var(--branch-line); }
+    .branch-content .branch-content { margin-left: 6px; padding-left: 9px; }
+    .branch-content .branch-content .branch-item::before { width: 9px; left: -10px; }
+    .branch-content .mind-node { min-height: 47px; border-radius: 9px; padding: 8px 9px; }
+    .branch-content .mind-node .node-title { font-size: .82rem; }
+    .branch-content .mind-node small { font-size: .69rem; }
+    .branch-summary { font-size: .77rem; line-height: 1.4; color: var(--soft); margin: 0 0 2px; }
+    .node-disclosure { min-width: 0; }
+    .node-disclosure > summary { width: fit-content; padding: 4px 0; cursor: pointer; font-size: .76rem; font-weight: 750; color: var(--accent); }
+    .node-disclosure[open] > summary { margin-bottom: 4px; }
+    .node-info { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px; min-width: 0; }
+    .map-legend { display: flex; flex-wrap: wrap; gap: 6px 15px; margin: 13px 0 0; color: var(--soft); font-size: .75rem; }
+    .map-legend span { display: inline-flex; align-items: center; gap: 5px; }
+    .map-legend i { display: inline-block; width: 15px; height: 0; border-top: 2px solid #78a59d; }
+    .facts { margin: 0; padding: 0 0 0 13px; display: grid; gap: 5px; color: var(--soft); font-size: .77rem; line-height: 1.45; }
+    .facts li { overflow-wrap: anywhere; }
+    .facts li::marker { color: var(--accent); }
+    .flows { display: grid; gap: 6px; }
+    .flow-lane { padding: 9px 10px; border: 1px solid var(--line); border-radius: 9px; background: #fff; }
+    .flow-lane h3 { font-size: .87rem; margin: 0 0 8px; }
+    .flow-lane p { font-size: .78rem; color: var(--soft); line-height: 1.45; margin: .55rem 0 0; }
+    .chain { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .step { max-width: 100%; display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 5px 9px; background: #edf5f1; color: #17453e; border-radius: 7px; font-size: .76rem; line-height: 1.35; font-weight: 650; text-decoration: none; overflow-wrap: anywhere; }
+    a.step:hover { background: #d9efe5; text-decoration: underline; }
+    .step[aria-current] { background: #163b3b; color: white; }
+    .edge-indicator { color: #17705c; font-size: .91rem; padding: 0 2px; }
+    .edge-indicator.dashed { color: #7c5c36; }
+    .edge-legend { color: var(--soft); font-size: .72rem; margin: 0 0 9px; }
+    .status { display: inline-block; font-weight: 720; font-size: .71rem; border-radius: 30px; padding: 4px 8px; white-space: normal; line-height: 1.2; color: var(--status-ink, var(--soft)); background: var(--status-fill, #eaf0ef); }
+    .tested { --status-ink:#16634d; --status-fill:#e1f4e9; }
+    .inspected { --status-ink:#305c88; --status-fill:#e7f0fb; }
+    .configured { --status-ink:#6a3f85; --status-fill:#f0eafa; }
+    .gated { --status-ink:#845016; --status-fill:#fff1da; }
+    .logical, .unknown { --status-ink:#516474; --status-fill:#e9eef2; }
+    .evidence { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; color: var(--soft); font-size: .72rem; line-height: 1.45; }
+    .facts + .evidence { margin-top: 8px; }
+    .method { margin-top: 28px; padding: 12px 0 0; border-top: 1px solid var(--line); font-size: .78rem; color: var(--soft); }
+    .method summary { cursor: pointer; width: fit-content; color: var(--ink); font-weight: 700; }
+    .method p { max-width: 91ch; line-height: 1.55; }
+    .method a { text-underline-offset: 3px; }
+    .status-list { display: flex; flex-wrap: wrap; gap: 5px; }
+    [hidden] { display: none !important; }
+    @media (max-width: 950px) {
+      .map-columns { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+      .hub { grid-row: 1; grid-column: 1 / -1; min-height: 86px; border-radius: 13px; padding: 13px; margin-top: 0; }
+      .hub strong { margin-top: 4px; }
+      .hub span:last-child { margin-top: 3px; }
+      .mind-node { min-height: 64px; }
+    }
+    @media (max-width: 760px) {
+      .topbar { min-height: 51px; }
+      .content { padding-top: 24px; }
+    }
+    @media (max-width: 525px) {
+      .map { padding: 13px; }
+      .map-columns { grid-template-columns: minmax(0,1fr); }
+      .mind-node { grid-template-columns: 6px minmax(0,1fr) 12px; padding: 9px; min-height: 53px; gap: 6px; }
+      .mind-node .node-dot { width: 6px; height: 6px; }
+      .mind-node .node-title { font-size: .81rem; }
+      .mind-node small { font-size: .67rem; }
+    }
+    @media (max-width: 360px) { .topbar { gap: 9px; } }
+    @media (prefers-reduced-motion: reduce) { .mind-node { transition: none; } }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#map-title">Skip to map</a>
+  <main>
+    <header class="topbar">
+      <nav aria-label="Breadcrumb"><ol class="crumbs" id="crumbs"></ol></nav>
+      <button type="button" class="collapse-all" id="collapse-all" disabled>Collapse all</button>
+    </header>
+    <div class="content">
+      <header class="intro">
+        <p class="eyebrow">Logical architecture</p>
+        <h1 id="map-title" tabindex="-1">LinenTech system map</h1>
+        <p class="dek">Open a branch to see its workflows, records and integrations in the same map.</p>
+      </header>
+      <div class="map" id="map" role="region" aria-label="LinenTech architecture diagram">
+        <canvas class="wires" id="wires" aria-hidden="true"></canvas>
+        <div class="map-columns" id="map-columns">
+          <div class="branch-column left" id="left"></div>
+          <div class="hub" id="hub"></div>
+          <div class="branch-column right" id="right"></div>
+        </div>
+      </div>
+      <div class="map-legend"><span><i aria-hidden="true"></i>Architecture branches</span><span>+ Expand</span><span>− Collapse</span></div>
+      <details class="method">
+        <summary>Review evidence and source</summary>
+        <p>The map describes business workflows and logical records from the 5–8 December 2026 review. Deployment topology, backend implementation, API contracts and physical database schema were not established.</p>
+        <div class="status-list" id="status-list"></div>
+
+      </details>
+      <noscript>The interactive map requires JavaScript. Open the architecture diagrams and traceability link for the static version.</noscript>
+    </div>
+  </main>
+  <script id="architecture-model" type="application/json">[{"nodes":[{"id":"sso","title":"Nextek SSO","lines":["Existing-session recovery observed","sso.nexteksystems.com","Authentication internals not inspected"],"status":"tested","source":"Shared interface; stained-cart session recovery"},{"id":"admin","title":"Management interface","lines":["linentech.net/admin","Administration, configuration, reports","Users / permissions screens inspected"],"status":"tested","source":"Sections 1, 2, 15"},{"id":"operations","title":"Shipping / receiving interface","lines":["linentech.net/driver","Plant entry, order fill, manifests","Driver tasks; no active driver configured"],"status":"tested","source":"Sections 4, 7, 16"},{"id":"portal","title":"Customer portal","lines":["Permissions and dashboard options","Orders / invoices / pickups / reports","Customer-facing session not reviewed"],"status":"gated","source":"Section 15: Customer Portal permissions"},{"id":"customers","title":"Customers & item masters","lines":["COG / rental / fixed monthly billing","Accounts, departments, tags, addresses","Items, categories, bags, customer prices","Tax rules, terms, contracts, eligibility"],"status":"tested","source":"Sections 5, 15"},{"id":"orders","title":"Orders & fulfillment","lines":["One-time / recurring / random / multi-day","Order lines, delivery dates, backorders","Fill order, staging, packing command","NEL0001: Open → Filled → Shipped"],"status":"tested","source":"Sections 3, 16"},{"id":"shipping","title":"Carts & manifests","lines":["Incoming soil and outgoing clean carts","Shipping and receiving manifests","Special / weekly manifests; receipts","Edit / Print and barcode lookup"],"status":"tested","source":"Sections 4, 16, 17"},{"id":"accounting","title":"Accounting & receivables","lines":["Manifest-based invoices, VAT, statements","A/R, aging, credits, charges, payments","Expenses, bills, vendors, financial views","Invoice / tax / A/R verified; no payment"],"status":"tested","source":"Section 6; accounting follow-through"},{"id":"routes","title":"Routes & logistics","lines":["Routes, days, stops, customers, drivers","Pickup schedules, assignment, loads","Maps, GPS, proof and delivery radius","Pages inspected; real delivery untested"],"status":"inspected","source":"Section 7; logistics reports"},{"id":"quality","title":"Rewash & linen quality","lines":["Retained / processed rewash and stain","Discard, rejection, clean-return forms","Approval, reconciliation, optional pricing","Retained rewash saved; other gaps"],"status":"tested","source":"Sections 10, 16, 17"},{"id":"rfid","title":"RFID & tracked inventory","lines":["Customer, COG and garment inventory","Check-in/out, balances, PAR / min / max","Cart locations, aging, empty carts","RFID / tracked carts disabled or empty"],"status":"inspected","source":"Section 8; inventory follow-through"},{"id":"stock","title":"Stock management","lines":["Purchase orders, reserve PAR, low stock","Transfers, assignments, damage, locations","Stocktake → submit → approve / ignore","Location saved; empty count pending review"],"status":"tested","source":"Section 9"},{"id":"ppoh","title":"Workforce & PPOH","lines":["Departments, jobs, wages, shifts, terminals","Job-position hours, timesheets, imports","Processed weight / labor hours / costs","Weight verified; labor data not populated"],"status":"inspected","source":"Section 10 PPOH; Section 17"},{"id":"crm","title":"CRM & collaboration","lines":["Customer directory, tasks, notes, tickets","CPI and bulk price-update screens","Tickets / task creation open trial gate","Sales CRM is a separate login"],"status":"gated","source":"Section 11; Section 15"},{"id":"analytics","title":"Dashboards & report catalogue","lines":["Production, Financial, Rental BI, Packing","Shipment / accounting / reconciliation","Orders / inventory / performance / PPOH","Rewash / carts / special / logs; exports"],"status":"tested","source":"Sections 2, 14; report follow-through"},{"id":"settings","title":"Settings & company setup","lines":["Ten general settings sections / templates","Company, users, customer permissions","Prices, taxes, charges, providers, hardware","Rules enable or restrict module behavior"],"status":"inspected","source":"Section 15"},{"id":"audit","title":"Audit & notifications","lines":["Activity, stock, session and other logs","Order notification verified; notes / alerts","Email / integration / payment / scan logs"],"status":"tested","source":"Sections 14, 17"},{"id":"automation","title":"Schedules & documents","lines":["Seven schedule types; email templates","Invoices / manifests / statements / reminders","Report files, receipts, print and Excel"],"status":"inspected","source":"Sections 15, 17; packing XLSX evidence"},{"id":"records","title":"Business record domains","lines":["Customer / item / order / cart / manifest","Invoice / stock / route / labor / quality","Logical model only; storage is unobserved"],"status":"logical","source":"All module forms and saved-record ledger"},{"id":"financialext","title":"Accounting & payment providers","lines":["Oracle configured; execution unverified","Other export / payment options inspected"],"status":"configured","source":"Sections 1, 7, 12, 13, 15"},{"id":"deviceext","title":"Hardware & workforce providers","lines":["RFID, barcode, Light Frame, sorting","Attendance integrations off / not tested"],"status":"configured","source":"Sections 1, 7, 12, 13, 15"},{"id":"productext","title":"Linked companion products","lines":["LinenConnect, Equipmate, LinenCrew","LinenIQ logins; Laundry Connection 522"],"status":"gated","source":"Sections 1, 7, 12, 13, 15"},{"id":"places","title":"Address lookup & maps","lines":["Google Places suggestion selected","Maps inspected; routing / GPS not verified"],"status":"tested","source":"Sections 1, 7, 12, 13, 15"},{"id":"infra","title":"Technical implementation not established","lines":["No inspected backend source, database schema/engine, file store, API contracts, worker/queue, hosting, network topology or deployment boundary."],"status":"unknown","source":"Scope and evidence; browser review only"}],"edges":[{"a":"sso","b":"admin","verified":true,"label":""},{"a":"admin","b":"customers","verified":false,"label":"management UI"},{"a":"operations","b":"shipping","verified":false,"label":"operations UI"},{"a":"portal","b":"settings","verified":false,"label":"permissions only"},{"a":"customers","b":"orders","verified":true,"label":""},{"a":"orders","b":"shipping","verified":true,"label":""},{"a":"shipping","b":"accounting","verified":true,"label":""}]},{"nodes":[{"id":"ro","title":"Order NEL0001","lines":["6 Sheets • LKR 150 each","Created Open; customer is order-based"],"status":"tested","source":"Section 3; Section 16 rental fulfillment"},{"id":"fill","title":"Fill order","lines":["Auto Fill: 6 of 6","Backorder reduced to zero"],"status":"tested","source":"Section 3; Section 16 rental fulfillment"},{"id":"rcart","title":"Outgoing cart","lines":["OC1146136 / Cart 2","6 Sheets • 3.00 kg"],"status":"tested","source":"Section 3; Section 16 rental fulfillment"},{"id":"rmanifest","title":"Shipping manifest","lines":["SM217000 / Manifest 2","1 cart • no charge • no invoice"],"status":"tested","source":"Section 3; Section 16 rental fulfillment"},{"id":"rstate","title":"Order and reporting","lines":["Admin Shipped; packing 100%","6 ordered / 6 filled / 0 remaining"],"status":"tested","source":"Section 3; Section 16 rental fulfillment"},{"id":"rreport","title":"Packing and audit propagation","lines":["Packing XLSX: 6 / 6 / 0 / 100; actual file verified","Order, cart and manifest Created events visible in Activity Logs"],"status":"tested","source":"Sections 14, 16; Continuation on 8 December"},{"id":"rinvoice","title":"Rental invoice branch","lines":["Manifest remains uninvoiced","LKR 900 cart revenue ≠ invoiced revenue"],"status":"gated","source":"Accounting report reconciliation; manifest history"},{"id":"ccust","title":"Customer / price","lines":["COG by piece; Out billing","Sheets: LKR 120; VAT 18%"],"status":"tested","source":"Sections 4, 5, 6; saved test records"},{"id":"soil","title":"Incoming soil cart","lines":["IC256498 / Ticket 1","8 Sheets • 5.00 kg"],"status":"tested","source":"Sections 4, 5, 6; saved test records"},{"id":"receiving","title":"Receiving manifest","lines":["RM79445 / Manifest 1","1 incoming cart • 8 Sheets"],"status":"tested","source":"Sections 4, 5, 6; saved test records"},{"id":"clean","title":"Outgoing clean cart","lines":["OC1146135 / Ticket 1","8 clean Sheets • 5.00 kg"],"status":"tested","source":"Sections 4, 5, 6; saved test records"},{"id":"cmanifest","title":"Shipping manifest","lines":["SM216999 / Manifest 1","1 cart • 8 Sheets • 5.00 kg"],"status":"tested","source":"Sections 4, 5, 6; saved test records"},{"id":"invoice","title":"Invoice → receivables","lines":["#1: LKR 1,132.80 unpaid","960 base + 172.80 VAT; A/R agrees"],"status":"tested","source":"Sections 4, 5, 6; saved test records"},{"id":"payment","title":"Payment allocation","lines":["Invoice #1 loaded in form","No payment posted"],"status":"inspected","source":"Post Payments form inspected without posting"},{"id":"q","title":"Quality loop","lines":["Retained rewash RC15643: 1 Sheet / 0.50 kg","Retained reports reflect saved record","Stained / processed return / approval gaps"],"status":"tested","source":"Sections 7, 9, 10, 16"},{"id":"st","title":"Stock lifecycle","lines":["Purchase → reserve → circulation / transfers","Stocktake → submit → approve or ignore","Only location + empty submitted count tested"],"status":"inspected","source":"Sections 7, 9, 10, 16"},{"id":"rt","title":"Pickup and delivery","lines":["Schedules → route / driver assignment","Load / trip sheets → delivery / GPS / proof","No active driver; actual delivery untested"],"status":"inspected","source":"Sections 7, 9, 10, 16"},{"id":"pr","title":"Productivity","lines":["Processed clean weight reaches PPOH views","Weight / labor hours and labor cost measures","8 kg monthly verified; hours and costs zero"],"status":"tested","source":"Sections 7, 9, 10, 16"}],"edges":[{"a":"ro","b":"fill","verified":true,"label":""},{"a":"fill","b":"rcart","verified":true,"label":""},{"a":"rcart","b":"rmanifest","verified":true,"label":""},{"a":"rmanifest","b":"rstate","verified":true,"label":""},{"a":"rcart","b":"rreport","verified":true,"label":""},{"a":"rmanifest","b":"rinvoice","verified":false,"label":""},{"a":"ccust","b":"soil","verified":true,"label":""},{"a":"soil","b":"receiving","verified":true,"label":""},{"a":"receiving","b":"clean","verified":false,"label":""},{"a":"clean","b":"cmanifest","verified":true,"label":""},{"a":"cmanifest","b":"invoice","verified":true,"label":""},{"a":"invoice","b":"payment","verified":false,"label":""}]},{"nodes":[{"id":"customer","title":"Customer / organization","lines":["Customer, master account, department","Addresses, contacts, tags, documents","Type, soil tracking, terms, tax selection"],"status":"tested","source":"Review modules and saved-record ledger"},{"id":"order","title":"Order / recurrence","lines":["Reference, customer, department, dates","Item quantities; repeat day / frequency","Open → Filled → Shipped; backorder"],"status":"tested","source":"Review modules and saved-record ledger"},{"id":"cart","title":"Cart / cart items","lines":["Customer, item, quantity, weight, type","Soil / clean / retained rewash / stained","Tare, gross, net, date and barcode"],"status":"tested","source":"Review modules and saved-record ledger"},{"id":"manifest","title":"Manifest / cart grouping","lines":["Shipping, receiving, special, weekly","Customer, department, carts, totals","Signature / email / invoice / delivery state"],"status":"tested","source":"Review modules and saved-record ledger"},{"id":"catalog","title":"Catalog / customer pricing","lines":["Items, groups, categories, bags, weights","Customer-item assignment and rates","Tax, charges, minimums, discounts, CPI"],"status":"tested","source":"Review modules and saved-record ledger"},{"id":"quality","title":"Quality records","lines":["Rewash / stain / discard / clean return","Requested / approved quantities, reasons","Attachments and applied / invoiced state"],"status":"inspected","source":"Review modules and saved-record ledger"},{"id":"route","title":"Route / pickup / delivery","lines":["Route → day → customer / stop","Driver assignment, schedule, load sheet","Coordinates, GPS timestamps, delivery proof"],"status":"inspected","source":"Review modules and saved-record ledger"},{"id":"billing","title":"Invoice / financial records","lines":["Customer, manifests, line charges, tax","Balance, due date, credit and allocation","Payments, bills, vendors, expense accounts"],"status":"tested","source":"Review modules and saved-record ledger"},{"id":"stock","title":"Stock records","lines":["Location, item balance, reserve PAR","PO lines, transfer / assignment / damage","Stocktake counts, variance, approval state"],"status":"tested","source":"Review modules and saved-record ledger"},{"id":"labor","title":"Labor records","lines":["Department, position, wage, shift, terminal","Working hours, timesheet / clock data","PPOH views combine labor and clean weight"],"status":"inspected","source":"Review modules and saved-record ledger"},{"id":"audit","title":"Audit / communication records","lines":["Activity, stock and system events","Order notification, notes, alerts, tickets","Email, integration, payment and scan logs"],"status":"tested","source":"Review modules and saved-record ledger"},{"id":"readmodel","title":"Report / dashboard projections","lines":["Revenue, tax, receivables, stock, quality","Packing, reconciliation and productivity","Report computations; storage not observed"],"status":"logical","source":"Review modules and saved-record ledger"},{"id":"tracked","title":"Tracked inventory records","lines":["Customer-item balances; check-in / out","Employee garment: size / color / location","Tracked cart: number, location and aging"],"status":"inspected","source":"Review modules and saved-record ledger"},{"id":"schedule","title":"Schedule / template definitions","lines":["Customer, action type, days, time, period","Invoice / manifest / order / reminder rules","Email and document layouts; see view 05"],"status":"inspected","source":"Review modules and saved-record ledger"},{"id":"users","title":"User / permission scope","lines":["Company users, roles and customer scope","Driver account and portal permissions","UI model only; enforcement unverified"],"status":"inspected","source":"Review modules and saved-record ledger"},{"id":"documents","title":"Documents / attachments","lines":["Customer documents and bill receipts","Quality attachments; invoice / manifest files","Packing XLSX saved; storage not observed"],"status":"inspected","source":"Review modules and saved-record ledger"}],"edges":[{"a":"customer","b":"order","verified":true,"label":""},{"a":"order","b":"cart","verified":true,"label":""},{"a":"cart","b":"manifest","verified":true,"label":""},{"a":"customer","b":"catalog","verified":true,"label":"customer-item configuration"},{"a":"manifest","b":"billing","verified":true,"label":"manifest invoice basis"},{"a":"catalog","b":"quality","verified":false,"label":""},{"a":"quality","b":"cart","verified":false,"label":"alternate cart / item types"},{"a":"route","b":"manifest","verified":false,"label":"assignment / delivery metadata"},{"a":"catalog","b":"stock","verified":false,"label":"item / location balances"},{"a":"billing","b":"readmodel","verified":true,"label":"invoice / A/R / tax reports"},{"a":"labor","b":"readmodel","verified":false,"label":"PPOH: weight and labor"},{"a":"audit","b":"readmodel","verified":false,"label":""},{"a":"tracked","b":"readmodel","verified":false,"label":"balances / location / aging reports"}]},{"nodes":[{"id":"surface","title":"LinenTech settings and linked destinations","lines":["Accounting / payment / attendance / sorting / API / device settings are visible in the admin interface.","Logical integration categories below do not establish adapters, protocols, network topology or successful data exchange."],"status":"inspected","source":"Sections 1, 12, 13, 15"},{"id":"oracle","title":"Oracle","lines":["Invoice export ON • Template 1","Sample formats offered","Automatic invoice export globally OFF","No successful export verified"],"status":"configured","source":"Section 15 integration setup; Section 7 routes"},{"id":"accountproviders","title":"Accounting exports","lines":["QuickBooks Online / Desktop OFF","Xero Online / Desktop OFF","MYOB / Sage / SQL Account OFF","Microsoft Dynamics: No"],"status":"configured","source":"Section 15 integration setup; Section 7 routes"},{"id":"drive","title":"Google Drive","lines":["Connect To Google offered","Hourly real-time PPOH export unchecked","Connection / export not tested"],"status":"configured","source":"Section 15 integration setup; Section 7 routes"},{"id":"fiskaly","title":"Fiskaly","lines":["API key / secret authentication form","No credentials entered","Fiscalization execution not tested"],"status":"configured","source":"Section 15 integration setup; Section 7 routes"},{"id":"linenpay","title":"LinenPay","lines":["Selected invoice gateway","Request / Connect Account screen","No connected account demonstrated","No payment attempted"],"status":"configured","source":"Section 15 integration setup; Section 7 routes"},{"id":"square","title":"Square","lines":["Invoice payments: No","No account / payment test"],"status":"configured","source":"Section 15 integration setup; Section 7 routes"},{"id":"attendance","title":"Attendance providers","lines":["HomeBase / Swipe Clock / ADP OFF","Linen Crew integration OFF","No labor import / synchronization tested"],"status":"configured","source":"Section 15 integration setup; Section 7 routes"},{"id":"api","title":"LinenTech API","lines":["Generate API control offered","No credential generated","Contracts and access model uninspected"],"status":"configured","source":"Section 15 integration setup; Section 7 routes"},{"id":"tagging","title":"CloudBurst & barcode","lines":["CloudBurst RFID OFF","Barcode integration OFF","No tag scan / live hardware test"],"status":"configured","source":"Section 15 integration setup; Section 7 routes"},{"id":"light","title":"Light Frame & RFID scanners","lines":["Light Frame OFF; stations empty","Scanner list empty; MAC / IP fields","No station / scanner identity configured"],"status":"configured","source":"Section 15 integration setup; Section 7 routes"},{"id":"sorting","title":"Sorting & TrackHS","lines":["Wilgengroep import OFF","TrackHS Add Credential screen","No credential / import / sync tested"],"status":"configured","source":"Section 15 integration setup; Section 7 routes"},{"id":"maps","title":"Address lookup & route maps","lines":["Google Places road suggestion selected","Customer address fields populated","Routing / GPS integration unverified"],"status":"tested","source":"Section 15 integration setup; Section 7 routes"},{"id":"sales","title":"LinenConnect CRM","lines":["Leads / deals / pipelines","Separate login; no authenticated access"],"status":"gated","source":"Sections 1, 11, 12, 13"},{"id":"equip","title":"Equipmate","lines":["Work orders, assets, parts","POs, procedures; separate login"],"status":"gated","source":"Sections 1, 11, 12, 13"},{"id":"crew","title":"LinenCrew","lines":["Shifts / attendance / payroll","Separate login; not authenticated"],"status":"gated","source":"Sections 1, 11, 12, 13"},{"id":"iq","title":"LinenIQ","lines":["Email / password login","No authenticated product review"],"status":"gated","source":"Sections 1, 11, 12, 13"},{"id":"connection","title":"Laundry Connection","lines":["Redirect attempted","522 Connection timed out"],"status":"gated","source":"Sections 1, 11, 12, 13"}],"edges":[]},{"nodes":[{"id":"manual","title":"Manual operational actions","lines":["Save customer / order / cart / manifest","Create invoice; submit empty stocktake","No payment, approval, email or publishing","Verified record and audit propagation"],"status":"tested","source":"Saved test records; audit/log pages"},{"id":"events","title":"Audit and notification visibility","lines":["Created events: order, cart, manifest","Stocktake: Created → Pending Approval","NEL0001 order notification observed","Transport / event mechanism unknown"],"status":"tested","source":"Sections 14, 17"},{"id":"reports","title":"Read and export surfaces","lines":["Dashboards and module reports","Packing XLSX downloaded and read","Other exports / PDF / print not tested","Some date / pagination / unit issues"],"status":"tested","source":"Report follow-through; XLSX evidence"},{"id":"scheduleconfig","title":"Customer schedule definitions","lines":["Invoice generation; shipping manifest","Receiving manifest; order generation","Statements; overdue reminders","Tracked-cart aging","Weekdays / times / month dates / options"],"status":"inspected","source":"Section 17: seven schedule forms"},{"id":"execution","title":"Scheduled action execution","lines":["Logical capability inferred from schedule UI","Runtime / worker / queue not inspected","Customer rows had blank timings","No background run established"],"status":"unknown","source":"Section 17; scope and evidence"},{"id":"generated","title":"Potential outputs","lines":["Invoices / manifests / orders / statements","Reminder and aging messages","Email templates and document layouts","No generated output or email verified"],"status":"logical","source":"Section 15 templates; Section 17 schedules"},{"id":"gates","title":"Feature and eligibility rules","lines":["COG orders OFF → COG excluded from orders","COG inventory maintenance OFF","Use Tracked Carts: No","Clean-cart quality categories OFF","Processed-rewash selector has no customer"],"status":"configured","source":"Sections 3, 8, 10, 15"},{"id":"off","title":"Other automation defaults","lines":["Daily PPOH auto-email: No","End-of-day COD auto-mark-paid: No","Automatic invoice export: No","Auto signature / email options off","Oracle export setting alone is not a run"],"status":"configured","source":"General settings; Other Schedules"},{"id":"access","title":"Users, permissions and approvals","lines":["Admin user management and portal checklist","Driver radius 40 m; delivery confirmation","Stocktake Approve / Ignore workflow","CRM trial gate; AI access request panel","No access grants or approval executed"],"status":"inspected","source":"Sections 9, 11, 15, 17"}],"edges":[{"a":"manual","b":"events","verified":true,"label":"events visible"},{"a":"events","b":"reports","verified":true,"label":"audit reports"},{"a":"scheduleconfig","b":"execution","verified":false,"label":"definitions"},{"a":"execution","b":"generated","verified":false,"label":"possible actions"}]}]</script>
+  <script>
+    'use strict';
+    const model = JSON.parse(document.querySelector('#architecture-model').textContent);
+    const prefixes = ['core', 'flow', 'record', 'external', 'control'];
+    const pages = new Map();
+    const relationships = [];
+    for (const [index, view] of model.entries()) {
+      const prefix = prefixes[index];
+      for (const node of view.nodes) {
+        pages.set(`${prefix}.${node.id}`, {
+          title: node.title,
+          lines: node.lines,
+          status: node.status,
+          source: node.source,
+          children: [],
+          flows: []
+        });
+      }
+      for (const edge of view.edges) {
+        relationships.push({ from: `${prefix}.${edge.a}`, to: `${prefix}.${edge.b}`, verified: edge.verified, label: edge.label });
+      }
+    }
+
+    function define(id, title, summary, children, options = {}) {
+      pages.set(id, { title, summary, children, lines: [], flows: [], ...options });
+    }
+
+    function expand(id, children, options = {}) {
+      const page = pages.get(id);
+      if (!page) throw new Error(`Missing architecture node ${id}`);
+      Object.assign(page, { children, ...options });
+    }
+
+    function topic(id, title, status, source, lines) {
+      define(id, title, '', [], { status, source, lines });
+    }
+
+    const lane = (title, steps, links, note = '') => ({ title, steps, links, note });
+    const rental = lane('Verified rental order', ['flow.ro', 'flow.fill', 'flow.rcart', 'flow.rmanifest', 'flow.rstate'], [true,true,true,true],
+      'Nelum Stay’s test order reached 100% packing. Its shipping manifest remained uninvoiced.');
+    const cog = lane('Customer-owned goods test', ['flow.ccust', 'flow.soil', 'flow.receiving', 'flow.clean', 'flow.cmanifest', 'flow.invoice'], [true,true,false,true,true],
+      'The soil and clean carts were entered separately. No automatic production-stage transition was verified.');
+    const delivery = lane('Pickup and delivery sequence', ['topic.pickups', 'record.route', 'topic.dispatch', 'topic.delivery'], [false,false,false],
+      'The review inspected these functions. No active driver, real pickup, GPS trace or delivery confirmation was available.');
+    const stocktake = lane('Stocktake and review', ['topic.stock-locations', 'topic.stocktake', 'topic.stock-approval'], [false,false],
+      'The location was saved separately. An empty stocktake was submitted and stayed pending approval or ignore.');
+    const accountingFlow = lane('Billing and payment', ['flow.cmanifest', 'flow.invoice', 'flow.payment'], [true,false],
+      'The test invoice reached receivables and VAT reports. The payment form loaded the balance and no payment was posted.');
+    const scheduling = lane('Scheduled actions', ['control.scheduleconfig', 'control.execution', 'control.generated'], [false,false],
+      'Schedule forms were inspected. Execution and downstream outputs remain unverified.');
+    const auditFlow = lane('Verified audit trail', ['control.manual', 'control.events', 'control.reports'], [true,true],
+      'Created records appeared in activity or stock logs. The Packing XLSX was separately verified against the order.');
+    const laborFlow = lane('Productivity inputs', ['topic.workforce','record.labor','flow.pr'], [false,false],
+      'Clean weight reached the PPOH views. The review did not populate labor hours or test labor data import.');
+    const sessionFlow = lane('Session recovery', ['core.sso','core.admin'], [true],
+      'SSO restored the existing management session after it expired. Customer portal access was not tested.');
+    const exportFlow = lane('Oracle export configuration', ['core.accounting','core.financialext','external.oracle'], [false,false],
+      'Oracle Template 1 was enabled. Global automatic invoice export was off and no provider export was executed.');
+
+    const sections = ['access', 'laundry', 'inventory', 'finance', 'people', 'reporting', 'integrations', 'records'];
+    define('root', 'LinenTech system map', 'Select a section to open its architecture, then follow a branch into the workflow, record or integration behind it.', sections, { hub: 'LinenTech' });
+    define('access', 'Interfaces & access', 'The management and shipping interfaces share the observed application. The customer portal is represented by its settings and permissions.', ['core.admin','core.operations','core.portal','core.sso','core.settings','control.access'], { color: '#277d74', hint: 'Admin · shipping · portal · SSO', flows: [sessionFlow] });
+    define('laundry', 'Laundry operations', 'From customer setup through order packing, cart entry, manifests, transport and linen quality.', ['core.customers','core.orders','core.shipping','core.routes','core.quality'], { color: '#307ab0', hint: 'Orders · carts · manifests · routes', flows: [rental, cog] });
+    define('inventory', 'Inventory & stock', 'Customer item tracking and warehouse stock are separate business areas with their own balances and reports.', ['core.rfid','core.stock','record.tracked','record.stock'], { color: '#688b3f', hint: 'RFID · tracked carts · stocktake', flows: [stocktake] });
+    define('finance', 'Finance & billing', 'Customer rates and tax settings support invoice generation, receivables, reporting and payment allocation.', ['core.accounting','record.catalog','record.billing','core.financialext','flow.payment'], { color: '#a16a2d', hint: 'Billing · VAT · receivables', flows: [accountingFlow] });
+    define('people', 'Workforce & CRM', 'Labor inputs support productivity reporting. CRM covers customers, internal work and a linked sales product.', ['core.ppoh','record.labor','core.crm','external.attendance','external.crew','external.sales'], { color: '#8a5ba1', hint: 'PPOH · schedules · CRM', flows: [laborFlow] });
+    define('reporting', 'Reports & automation', 'Dashboards, reports, document layouts, notifications, audit logs and schedule configuration.', ['core.analytics','core.audit','core.automation','record.readmodel','control.gates','control.off'], { color: '#35768c', hint: 'Dashboards · schedules · audit', flows: [auditFlow, scheduling] });
+    define('integrations', 'External integrations', 'Provider configuration, linked products and address lookup observed during the review.', ['core.financialext','core.deviceext','core.productext','core.places','external.api','external.surface'], { color: '#a05a4e', hint: 'Providers · devices · linked products', flows: [exportFlow] });
+    define('records', 'Business record model', 'The logical records and their relationships, with technical implementation gaps called out separately.', ['core.records','record.schedule','record.users','record.documents','core.infra'], { color: '#687080', hint: 'Records · relations · system boundaries', flows: [lane('Core records', ['record.customer','record.order','record.cart','record.manifest','record.billing','record.readmodel'], [true,true,true,true,true], 'The order and invoicing links were verified across separate rental and COG tests.')] });
+
+    topic('topic.recurring', 'Recurring order definitions', 'inspected', 'Orders and recurring order forms', [
+      'Recurring modes include weekday patterns, random dates and multi-day quantities.',
+      'Forms capture start and end dates, times, items and optional PAR.',
+      'The draft NEL0002 was not saved.'
+    ]);
+    topic('topic.production', 'Production tracking stages', 'inspected', 'Shipping & Receiving → Production Tracking', [
+      'Received Carts → Sorting → Washing → Finishing → Completed.',
+      'The saved incoming cart was visible in Carts but did not populate the production stage counters.',
+      'The workflow prerequisite was not established.'
+    ]);
+    topic('topic.special', 'Special and weekly manifests', 'inspected', 'Driver actions and quick menus', [
+      'Special manifest supports customer, date, item quantities and Save / Print.',
+      'Weekly manifest for Nelum loaded Sheets at LKR 150 with quantity defaulting to zero.',
+      'Neither form was submitted.'
+    ]);
+    topic('topic.pickups', 'One-time and recurring pickups', 'inspected', 'Routes & Logistics and extra schedules', [
+      'One-time forms capture customer, department, pickup date/time and delivery date.',
+      'The recurring pickup list was empty. No schedule was saved.'
+    ]);
+    topic('topic.dispatch', 'Assignment and route dispatch', 'inspected', 'Routes & Logistics and driver reports', [
+      'Route day configuration links customers, stops and optional drivers.',
+      'Load sheets, trip sheets, route priorities and assignment screens were inspected.',
+      'Nelum appeared in the assignment list with one cart and no route or driver.'
+    ]);
+    topic('topic.delivery', 'GPS and delivery proof', 'gated', 'Routes & Logistics and Driver App settings', [
+      'Tracking, route-followed and stop-time screens were inspected with no movement data.',
+      'Driver delivery radius observed at 40 m with confirmation controls.',
+      'Actual driver delivery, proof, signatures and GPS were not tested.'
+    ]);
+    topic('topic.stained', 'Retained and processed stains', 'gated', 'Driver dashboard → Stained-cart entry', [
+      'Retain Stained offered Sewwandi and Sheets. The quantity attempt was interrupted by an expired session and unreliable pointer controls.',
+      'No stained record was saved. Processed Rewash did not offer an eligible customer.',
+      'Processed Stained was listed and remained unexecuted.'
+    ]);
+    topic('topic.return', 'Reject, discard and return', 'inspected', 'Driver actions and rejected/discarded approval list', [
+      'Rejection and clean return forms expose requested/approved quantities and reasons. Piece rejection also offers attachments.',
+      'Weight rejection had no eligible customer rows. No approval, credit or return was saved.'
+    ]);
+    topic('topic.stock-locations', 'Stock locations', 'tested', 'Manage Stocks → Stock Locations', [
+      'Pitakotte Linen Store (PTK01) was saved and verified Active.',
+      'Location selection appears in stock movements, transfers and counts.'
+    ]);
+    topic('topic.stocktake', 'Stocktake submission', 'tested', 'Manage Stocks and stock management logs', [
+      'Initiate created an In Progress count immediately.',
+      'Ending the empty count showed Completed with variance 0, and the audit log showed Pending Approval.'
+    ]);
+    topic('topic.stock-approval', 'Stocktake approval or ignore', 'inspected', 'Manage Stocks → Stocktake', [
+      'Completed counts expose Approve and Ignore.',
+      'The test remained pending review. Physical counts and stock adjustments were not tested.'
+    ]);
+    topic('topic.stock-movement', 'Purchasing and stock transfers', 'inspected', 'Manage Stocks → Purchase Orders, Reserve PAR, Work Orders and Floor Transfers', [
+      'Purchase order lines carry supplier, location, quantity, weight and cost.',
+      'Reserve stock and PAR drive deficit views. Transfers move item quantities between floors or from reserve to circulation.',
+      'No purchase, transfer or damage work order was submitted.'
+    ]);
+    topic('topic.revenue', 'Revenue reporting bases', 'tested', 'Accounting report reconciliation', [
+      'Cart-based monthly revenue included LKR 900 for Nelum and LKR 960 for Sewwandi.',
+      'Invoiced revenue with tax showed LKR 1,132.80 for Sewwandi only.',
+      'LKR 1,860 divided by 8 kg produced LKR 232.50 in the report labelled Revenue Per Pound.'
+    ]);
+    topic('topic.dashboard', 'Dashboard views', 'tested', 'Dashboards and Packing Command Center', [
+      'Production, Financial, Rental BI and Packing Command Center were inspected.',
+      'The Packing and Items views reflected the full 6 of 6 rental order.',
+      'Production monthly totals reflected 5 kg received and 8 kg processed as of the review.'
+    ]);
+    topic('topic.report-scope', 'Reports and result scopes', 'inspected', 'All Reports, Special reports and findings', [
+      'Shipment, accounting, reconciliation, orders, productivity, inventory, quality, carts, performance, special and logs were mapped.',
+      'Report filters change periods and record basis. The review observed comparison date, pagination and unit inconsistencies.'
+    ]);
+    topic('topic.workforce', 'Workforce setup', 'inspected', 'PPOH, shifts and job position working hours', [
+      'Departments, job positions, wages, shifts, terminals and working hour forms were inspected.',
+      'No labor hours or costs were entered. Weight propagated to PPOH views separately.'
+    ]);
+    topic('topic.tickets', 'Support tickets and tasks', 'gated', 'CRM navigation and CRM trial prompt', [
+      'The task list opened with filters and tabs for assigned tasks and notes.',
+      'Ticket access and Create Task opened the Start 3-Month Trial prompt. The trial was not activated.'
+    ]);
+    topic('topic.price', 'Price changes and CPI', 'inspected', 'Settings → master data, CPI and Bulk Price Update', [
+      'Bulk price and CPI forms expose customer/item scope, rates and effective dates.',
+      'CPI supports reminder days and selected Rental, Specialty, Rewash and Stained scopes.',
+      'No price update or CPI schedule was saved.'
+    ]);
+
+    expand('core.admin', ['core.settings','control.access','core.analytics'], { hint: 'Configuration and oversight' });
+    expand('core.operations', ['core.orders','core.shipping','core.routes','core.quality'], { hint: 'Plant and delivery workflows' });
+    expand('core.portal', ['control.access','record.users','record.schedule'], { hint: 'Permission screens inspected' });
+    expand('core.sso', [], { hint: 'Session recovery verified' });
+    expand('core.settings', ['control.gates','control.off','control.access','record.catalog','external.surface']);
+    expand('core.customers', ['record.customer','record.catalog','flow.ccust','core.places','topic.price']);
+    expand('core.orders', ['flow.ro','flow.fill','flow.rcart','flow.rmanifest','flow.rstate','flow.rreport','topic.recurring'], { flows: [rental] });
+    expand('core.shipping', ['flow.soil','flow.receiving','flow.clean','flow.cmanifest','topic.production','topic.special','record.cart','record.manifest'], { flows: [cog] });
+    expand('core.routes', ['topic.pickups','record.route','topic.dispatch','topic.delivery','core.places','flow.rt'], { flows: [delivery] });
+    expand('core.quality', ['flow.q','topic.stained','topic.return','record.quality']);
+    expand('core.rfid', ['record.tracked','external.tagging','external.light','control.gates']);
+    expand('core.stock', ['topic.stock-locations','topic.stock-movement','topic.stocktake','topic.stock-approval','record.stock','flow.st'], { flows: [stocktake] });
+    expand('core.accounting', ['flow.invoice','flow.payment','flow.rinvoice','record.billing','topic.revenue','core.financialext'], { flows: [accountingFlow] });
+    expand('core.ppoh', ['topic.workforce','record.labor','flow.pr','external.attendance'], { flows: [laborFlow] });
+    expand('core.crm', ['topic.tickets','topic.price','record.customer','external.sales']);
+    expand('core.analytics', ['topic.dashboard','topic.report-scope','topic.revenue','flow.rreport','flow.pr','record.readmodel']);
+    expand('core.audit', ['control.manual','control.events','control.reports','record.audit'], { flows: [auditFlow] });
+    expand('core.automation', ['control.scheduleconfig','control.execution','control.generated','record.schedule','record.documents','control.off'], { flows: [scheduling] });
+    expand('core.financialext', ['external.oracle','external.accountproviders','external.drive','external.fiskaly','external.linenpay','external.square'], { flows: [exportFlow] });
+    expand('core.deviceext', ['external.attendance','external.tagging','external.light','external.sorting']);
+    expand('core.productext', ['external.sales','external.equip','external.crew','external.iq','external.connection']);
+    expand('core.places', ['external.maps','record.route','record.customer']);
+    expand('core.records', ['record.customer','record.order','record.cart','record.manifest','record.catalog','record.quality','record.route','record.billing','record.stock','record.labor','record.audit','record.readmodel','record.tracked','record.schedule','record.users','record.documents']);
+    expand('external.surface', ['core.financialext','core.deviceext','core.productext','core.places','external.api']);
+    expand('flow.rt', [], { flows: [delivery] });
+
+    const statuses = {
+      tested: ['Verified example', 'At least one listed operation or record relationship was verified.'],
+      inspected: ['UI inspected', 'The screens or forms were seen. Execution was limited or untested.'],
+      configured: ['Setting observed', 'The option or provider configuration was seen. Successful exchange was not verified.'],
+      gated: ['Access or data gap', 'Evidence was limited by access, configuration, data or an unexecuted branch.'],
+      logical: ['Logical inference', 'A business relationship inferred from observed forms and records.'],
+      unknown: ['Unverified implementation', 'The system review did not establish this implementation.']
+    };
+
+    const ui = Object.fromEntries(['crumbs','collapse-all','map-title','map','wires','hub','left','right','status-list'].map(id => [id, document.getElementById(id)]));
+    const paths = new Map();
+    const queue = [['root']];
+    while (queue.length) {
+      const path = queue.shift();
+      const id = path.at(-1);
+      if (paths.has(id)) continue;
+      const page = pages.get(id);
+      if (!page) throw new Error(`Unknown linked page ${id}`);
+      paths.set(id, path);
+      for (const child of page.children) queue.push([...path, child]);
+    }
+
+    let selected = ['root'];
+    let expanded = new Set();
+    const openDisclosures = new Set();
+    const buttons = new Map();
+    const mobileLayout = matchMedia('(max-width: 950px)');
+    let wireFrame;
+
+    function element(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined) node.textContent = text;
+      return node;
+    }
+
+    function address(path) {
+      return '#/' + path.slice(1).map(encodeURIComponent).join('/');
+    }
+
+    function link(path, className, text) {
+      const node = element('a', className, text);
+      node.href = address(path);
+      node.dataset.mapLink = '';
+      return node;
+    }
+
+    function readPath(hash) {
+      if (!hash.startsWith('#/')) return ['root'];
+      let ids;
+      try { ids = hash.slice(2).split('/').filter(Boolean).map(decodeURIComponent); }
+      catch { return ['root']; }
+      if (ids.length === 2 && ids[0] === 'detail') return paths.get(ids[1]) || ['root'];
+      const path = ['root'];
+      for (const id of ids) {
+        if (!pages.get(path.at(-1)).children.includes(id) || path.includes(id)) break;
+        path.push(id);
+      }
+      return path;
+    }
+
+    function relatedPath(id, current) {
+      if (current.includes(id)) return current.slice(0, current.indexOf(id) + 1);
+      for (let length = current.length; length > 1; length--) {
+        if (pages.get(current[length - 1]).children.includes(id)) return [...current.slice(0, length), id];
+      }
+      return paths.get(id);
+    }
+
+    function badge(status) {
+      const [name, tip] = statuses[status];
+      const item = element('span', `status ${status}`, name);
+      item.title = tip;
+      return item;
+    }
+
+    function expandPath(path) {
+      for (let length = 2; length <= path.length; length++) expanded.add(address(path.slice(0, length)));
+    }
+
+    function inBranch(key, branch) {
+      return key === branch || key.startsWith(branch + '/');
+    }
+
+    function saveSelection(path) {
+      selected = path;
+      const hash = address(path);
+      const state = { linenTechSelection: hash, linenTechExpanded: [...expanded] };
+      const previous = history.state;
+      if (location.hash !== hash || JSON.stringify(previous?.linenTechExpanded) !== JSON.stringify(state.linenTechExpanded)) {
+        history.pushState(state, '', hash);
+      }
+    }
+
+    function reveal(path) {
+      expandPath(path);
+      saveSelection(path);
+      render(address(path), true);
+    }
+
+    function toggleBranch(path) {
+      const key = address(path);
+      if (expanded.has(key)) {
+        for (const open of expanded) if (inBranch(open, key)) expanded.delete(open);
+        const next = inBranch(address(selected), key) ? path.slice(0, -1) : selected;
+        saveSelection(next);
+        render(key);
+        return;
+      }
+      expandPath(path);
+      saveSelection(path);
+      render(key, true);
+    }
+
+    function restore() {
+      selected = readPath(location.hash);
+      const state = history.state;
+      const saved = state?.linenTechSelection === address(selected) && Array.isArray(state.linenTechExpanded)
+        ? state.linenTechExpanded : [];
+      expanded = new Set();
+      for (const key of saved) {
+        if (typeof key !== 'string') continue;
+        const path = readPath(key);
+        if (path.length > 1 && address(path) === key) expandPath(path);
+      }
+      expandPath(selected);
+      render(address(selected), selected.length > 1);
+    }
+
+    function drawBreadcrumbs() {
+      ui.crumbs.replaceChildren();
+      for (const [index,id] of selected.entries()) {
+        const label = id === 'root' ? 'Overview' : pages.get(id).title;
+        const li = element('li');
+        if (index === selected.length - 1) {
+          const current = element('span', '', label);
+          current.setAttribute('aria-current', 'location');
+          li.append(current);
+        } else li.append(link(selected.slice(0, index + 1), '', label));
+        ui.crumbs.append(li);
+      }
+      ui['collapse-all'].disabled = expanded.size === 0;
+    }
+
+    function renderBranch(path, color) {
+      const id = path.at(-1);
+      const page = pages.get(id);
+      const key = address(path);
+      const open = expanded.has(key);
+      const children = page.children.filter(child => !path.includes(child));
+      const item = element('div', 'branch-item');
+      item.style.setProperty('--node-accent', color);
+      item.style.setProperty('--branch-line', `color-mix(in srgb, ${color} 57%, white)`);
+      const rootNode = path.length === 2;
+      const card = element('button', `mind-node${rootNode ? ' root-node' : ''}`);
+      card.type = 'button';
+      card.dataset.color = color;
+      card.setAttribute('aria-expanded', String(open));
+      if (key === address(selected)) card.setAttribute('aria-current', 'location');
+      const panel = element('div', 'branch-content');
+      panel.id = 'branch-' + path.slice(1).join('--');
+      panel.hidden = !open;
+      card.setAttribute('aria-controls', panel.id);
+      card.addEventListener('click', () => toggleBranch(path));
+      const label = element('span');
+      label.append(element('span', 'node-title', page.title));
+      const meta = page.hint || (children.length ? `${children.length} ${children.length === 1 ? 'branch' : 'branches'}` : statuses[page.status]?.[0]);
+      if (meta) label.append(element('small', '', meta));
+      const icon = element('span', 'chevron', open ? '−' : '+');
+      icon.setAttribute('aria-hidden','true');
+      card.append(element('span', 'node-dot'), label, icon);
+      buttons.set(key, card);
+      item.append(card, panel);
+      if (!open) return item;
+
+      if (page.summary) panel.append(element('p', 'branch-summary', page.summary));
+      if (children.length) {
+        const list = element('div', 'branch-list');
+        for (const child of children) list.append(renderBranch([...path, child], color));
+        panel.append(list);
+      }
+      const info = renderNodeInfo(page);
+      if (info.childElementCount) {
+        if (children.length) panel.append(disclosure(key + '/info', 'Module details', info));
+        else panel.append(info);
+      }
+      const edges = relationships.filter(edge => edge.from === id || edge.to === id);
+      const edgeLanes = page.flows.length ? [] : edges.map(edge => lane(edge.label || 'Related architecture', [edge.from, edge.to], [edge.verified]));
+      const flows = [...page.flows, ...edgeLanes];
+      if (flows.length) panel.append(disclosure(key + '/flows', `Flows and relationships (${flows.length})`, renderFlows(flows, path)));
+      return item;
+    }
+
+    function disclosure(key, title, content) {
+      const panel = element('details', 'node-disclosure');
+      panel.dataset.disclosure = key;
+      panel.open = openDisclosures.has(key);
+      panel.append(element('summary', '', title), content);
+      return panel;
+    }
+
+    function renderNodeInfo(page) {
+      const info = element('div', 'node-info');
+      if (page.lines.length) {
+        const list = element('ul', 'facts');
+        for (const line of page.lines) list.append(element('li', '', line));
+        info.append(list);
+      }
+      if (page.status) {
+        const evidence = element('div', 'evidence');
+        evidence.append(badge(page.status));
+        if (page.source) evidence.append(element('span', '', `Review evidence · ${page.source}`));
+        info.append(evidence);
+      }
+      return info;
+    }
+
+    function renderFlows(flows, path) {
+      const content = element('div');
+      content.append(element('p', 'edge-legend', '→ Verified link   ·   ⇢ Inspected, inferred or unexecuted link'));
+      const lanes = element('div', 'flows');
+      for (const flow of flows) {
+        const row = element('div', 'flow-lane');
+        row.append(element('h3', '', flow.title));
+        const chain = element('div', 'chain');
+        for (const [index,id] of flow.steps.entries()) {
+          if (index) {
+            const verified = flow.links[index - 1];
+            const edge = element('span', `edge-indicator${verified ? '' : ' dashed'}`, verified ? '→' : '⇢');
+            edge.title = verified ? 'Verified link' : 'Inspected, inferred or unexecuted link';
+            chain.append(edge);
+          }
+          const current = id === path.at(-1);
+          const step = current ? element('span', 'step', pages.get(id).title) : link(relatedPath(id, path), 'step', pages.get(id).title);
+          if (current) step.setAttribute('aria-current', 'location');
+          chain.append(step);
+        }
+        row.append(chain);
+        if (flow.note) row.append(element('p', '', flow.note));
+        lanes.append(row);
+      }
+      content.append(lanes);
+      return content;
+    }
+
+    function drawWires() {
+      const bounds = ui.map.getBoundingClientRect();
+      const hub = ui.hub.getBoundingClientRect();
+      if (!bounds.width || !bounds.height) return;
+      const canvas = ui.wires;
+      const ratio = Math.min(window.devicePixelRatio || 1, Math.sqrt(12000000 / (bounds.width * bounds.height)), 8192 / bounds.height);
+      canvas.width = Math.max(1, Math.round(bounds.width * ratio));
+      canvas.height = Math.max(1, Math.round(bounds.height * ratio));
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      ctx.scale(canvas.width / bounds.width, canvas.height / bounds.height);
+      ctx.lineWidth = 1.6;
+      ctx.globalAlpha = .48;
+      for (const card of ui.map.querySelectorAll('.root-node')) {
+        const target = card.getBoundingClientRect();
+        ctx.strokeStyle = card.dataset.color;
+        ctx.beginPath();
+        const y2 = target.top + target.height / 2 - bounds.top;
+        if (mobileLayout.matches) {
+          const x2 = target.left - bounds.left;
+          const rail = x2 - 6;
+          const y1 = hub.bottom - bounds.top;
+          ctx.moveTo(x2 + 8, y1);
+          ctx.quadraticCurveTo(rail, y1 + 4, rail, y1 + 12);
+          ctx.lineTo(rail, y2);
+          ctx.lineTo(x2, y2);
+        } else {
+          const left = card.parentElement.parentElement === ui.left;
+          const x1 = (left ? hub.left : hub.right) - bounds.left;
+          const x2 = (left ? target.right : target.left) - bounds.left;
+          const y1 = hub.top + hub.height / 2 - bounds.top;
+          const middle = (x1 + x2) / 2;
+          ctx.moveTo(x1, y1);
+          ctx.bezierCurveTo(middle, y1, middle, y2, x2, y2);
+        }
+        ctx.stroke();
+      }
+    }
+
+    function scheduleWires() {
+      cancelAnimationFrame(wireFrame);
+      wireFrame = requestAnimationFrame(drawWires);
+    }
+
+    function render(focusKey, scrollToFocus = false) {
+      for (const panel of ui.map.querySelectorAll('details[data-disclosure]')) {
+        if (panel.open) openDisclosures.add(panel.dataset.disclosure);
+        else openDisclosures.delete(panel.dataset.disclosure);
+      }
+      drawBreadcrumbs();
+      buttons.clear();
+      ui.left.replaceChildren();
+      ui.right.replaceChildren();
+      for (const [index,id] of sections.entries()) {
+        (index < Math.ceil(sections.length / 2) ? ui.left : ui.right).append(renderBranch(['root',id], pages.get(id).color));
+      }
+      scheduleWires();
+      if (focusKey) {
+        const target = buttons.get(focusKey) || ui['map-title'];
+        target.focus({ preventScroll: true });
+        if (scrollToFocus) target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      }
+    }
+
+    const root = pages.get('root');
+    ui.hub.replaceChildren(element('span', 'hub-kicker', 'System overview'), element('strong', '', root.hub),
+      element('span', '', `${sections.length} sections`));
+    document.addEventListener('click', event => {
+      const anchor = event.target.closest('a[data-map-link]');
+      if (!anchor || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      reveal(readPath(anchor.hash));
+    });
+    ui['collapse-all'].addEventListener('click', () => {
+      expanded.clear();
+      openDisclosures.clear();
+      ui.left.replaceChildren();
+      ui.right.replaceChildren();
+      saveSelection(['root']);
+      render('#/', true);
+    });
+    document.querySelector('.skip').addEventListener('click', event => {
+      event.preventDefault();
+      ui['map-title'].focus();
+      ui['map-title'].scrollIntoView();
+    });
+    for (const status of Object.keys(statuses)) ui['status-list'].append(badge(status));
+    window.addEventListener('popstate', restore);
+    window.addEventListener('hashchange', restore);
+    if ('ResizeObserver' in window) new ResizeObserver(scheduleWires).observe(ui.map);
+    window.addEventListener('resize', scheduleWires);
+    restore();
+  </script>
+</body>
+</html>
